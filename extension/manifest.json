@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "居宅療養管理指導 自動要約",
+  "version": "0.1.0",
+  "description": "モバカルのカルテ本文から居宅療養管理指導の要約文を自動生成して記載します",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxuUviqm1aRRx6d144rK+NxlvRPDbuTWgGIf+hfhgssWlB2BfkxYUId2ujhEUvKEY2FzjpQrbnQgwEiyGRy9TScA6S5gL2HIMTW9jHdHtHAMpF3AUpjJgivM0B3ZxXSwiKF1ztA1KsX1RsghbMxfIMGn9S5vrUPuXj1LNsiazs3diOdb8t3/V6OnR7hsBe+ACZTshVjG2KS0m7DIj92E1xman1eFr+70dsgpyIUfWg6jtjJPTzx6jxiJBeYIs67i9HDHzFbh//M5xg31PrPTa/2r1YDb7UXqfzvVd1+646ik7IumSd/qFcwZCuwYdaxdH2sLxXH4Dj+pgFtmoVK6YcQIDAQAB",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://s2.movacal.net/*"],
+      "all_frames": true,
+      "js": ["config.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "summarize-homeguiding": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "カルテ本文から居宅療養管理指導を自動生成"
+    }
+  },
+  "host_permissions": [
+    "https://*.vercel.app/*"
+  ]
+}
