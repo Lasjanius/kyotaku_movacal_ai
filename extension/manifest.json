@@ -10,6 +10,13 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "action": {
+    "default_title": "居宅療養管理指導 自動要約(起動は Ctrl+Shift+Y)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
   "background": {
     "service_worker": "background.js"
   },
