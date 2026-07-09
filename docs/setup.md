@@ -28,9 +28,10 @@ openssl rand -hex 32
 | `EXTENSION_TOKEN` | 1.1で生成したトークン | 拡張側config.jsと同じ値にする |
 | `ALLOWED_ORIGIN` | `chrome-extension://klnbkadiabgabkbhfpdagfmohgkcihkk` | 拡張IDは固定 |
 | `STUB_MODE` | `1` | **最初はスタブモードで動作確認する** |
-| `AZURE_ENDPOINT` | `https://<リソース名>.openai.azure.com` | 本番切り替え時に設定 |
-| `AZURE_API_KEY` | AzureのAPIキー | 本番切り替え時に設定 |
-| `AZURE_DEPLOYMENT` | デプロイメント名 | 本番切り替え時に設定 |
+| `AZURE_ENDPOINT` | `https://<リソース名>.cognitiveservices.azure.com` | .env.local参照 |
+| `AZURE_API_KEY` | AzureのAPIキー | .env.local参照 |
+| `AZURE_DEPLOYMENT` | デプロイメント名(例: `gpt-4.1-mini-2`) | .env.local参照 |
+| `AZURE_API_VERSION` | 例: `2025-01-01-preview` | 省略時もこの値がデフォルト |
 
 3. デプロイ後、発行されたURL(例: `https://xxxx.vercel.app`)を控える
 4. 動作確認(トークンを入れて実行。`STUB_MODE=1`ならAzure未設定でも通る):
@@ -89,12 +90,13 @@ EXTENSION_TOKEN: '<1.1のトークン>',
 
 すべて通ったらPRD §7.1のTODO 2(activeElement実機確認)・5(複数ウィンドウ確認)を完了にする。
 
-## 5. 本番切り替え(プリセット整理・プロンプト確定後)
+## 5. 本番切り替え
 
-1. `api/summarize.js` の `SYSTEM_PROMPT`(TODOコメント箇所)を本番プロンプトに差し替えてデプロイ
-2. Vercelの環境変数に `AZURE_ENDPOINT` / `AZURE_API_KEY` / `AZURE_DEPLOYMENT` を設定
-3. `STUB_MODE` を削除(または `0` に)して再デプロイ
-4. テスト用患者で §4 のテストを再実施(今度は実際のAI要約が返る)
+本番プロンプト・プリセット(12種、[presets.md](presets.md))は実装済み。切り替えは環境変数のみ:
+
+1. Vercelの環境変数に `AZURE_ENDPOINT` / `AZURE_API_KEY` / `AZURE_DEPLOYMENT` が設定されていることを確認
+2. `STUB_MODE` を削除(または `0` に)して再デプロイ
+3. テスト用患者で §4 のテストを再実施(今度は実際のプリセット選択結果が返る)
 
 ## 6. トークンのローテーション(漏洩時・定期)
 

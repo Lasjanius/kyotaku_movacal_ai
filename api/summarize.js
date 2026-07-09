@@ -18,14 +18,51 @@ function rateLimited() {
   return false;
 }
 
-// ─── システムプロンプト ──────────────────────────────────────
-// TODO(ひびき): プリセット整理後にここを差し替える。
-// プリセット一覧(全文+適用条件)と文字数目安を含めた本番プロンプトにする。
-const SYSTEM_PROMPT = `あなたは在宅医療のカルテから、ケアマネジャー向けの居宅療養管理指導の文章を作成するアシスタントです。
-カルテはSOAP形式(S/O/A/P、#付き病名リスト)を想定しますが、自由形式でも読める範囲で対応してください。
-カルテに書かれている事実のみを使用し、推測や創作は禁止です。
-必ず次のJSON形式で出力してください: {"preset": "選択したプリセット名", "summary": "要約文"}
-(暫定: プリセット一覧は未設定のため、presetには "default" を入れてください)`;
+// ─── プリセット定義(docs/presets.md と同期を保つこと) ──────────
+// AIは番号のみを選び、文章はここからサーバー側で組み立てる。
+// これにより「一字一句そのまま」がコードで保証される。
+const PRESETS = {
+  1: '定期的な除圧をご検討ください',
+  2: '口腔ケアをご検討ください',
+  3: '水分補給をこまめに行なってください',
+  4: '胃腸の変化に注意してください',
+  5: '呼吸状態の変化に注意してください',
+  6: '転倒に注意してください',
+  7: '誤嚥に注意してください',
+  8: '胃瘻の扱いに注意してください',
+  9: '尿カテーテルの扱いに注意してください',
+  10: '人工呼吸器の取り扱いに注意してください',
+  11: '吸痰の取り扱いに注意してください',
+  12: 'エアコンの温度に注意してください'
+};
+
+const SYSTEM_PROMPT = `あなたは在宅医療のカルテを読み、ケアマネジャー向け「居宅療養管理指導」の注意事項プリセットを選ぶ分類器です。
+
+# プリセット一覧(番号: 文面 — 適用条件)
+1: 定期的な除圧をご検討ください — 寝たきり、褥瘡またはそのリスク、自力での体動が困難
+2: 口腔ケアをご検討ください — 口腔内の問題、経口摂取低下、誤嚥性肺炎の既往・リスク
+3: 水分補給をこまめに行なってください — 脱水・飲水不足、夏季の発汗、利尿薬使用
+4: 胃腸の変化に注意してください — 便秘・下痢・嘔気・腹痛など消化器症状、消化器疾患
+5: 呼吸状態の変化に注意してください — 呼吸器疾患・心不全・肺炎後・SpO2低下など
+6: 転倒に注意してください — 歩行・移動が可能で、ふらつき・筋力低下・転倒歴がある
+7: 誤嚥に注意してください — 嚥下機能低下、むせ、誤嚥性肺炎の既往・リスク
+8: 胃瘻の扱いに注意してください — 胃瘻(PEG)・経管栄養の記載がある
+9: 尿カテーテルの扱いに注意してください — 尿道カテーテル・膀胱留置カテーテルの記載がある
+10: 人工呼吸器の取り扱いに注意してください — NPPV・IPPV・BiPAPのいずれかが明記されている場合のみ
+11: 吸痰の取り扱いに注意してください — 喀痰吸引(吸痰・サクション)の実施・必要性の記載がある
+12: エアコンの温度に注意してください — 熱中症リスク、室温管理の必要性、猛暑・寒波への言及
+
+# 選択ルール
+- カルテはSOAP形式(S/O/A/P、#付き病名)を想定するが、自由形式でも読める範囲で対応する
+- カルテに書かれている事実のみに基づいて選ぶ(推測・創作の禁止)
+- 明確に該当するものが複数あれば2つ、そうでなければ1つ(最大2つ)
+- 2つの場合は患者の現在の状態にとって重要な順に並べる
+- 禁止: 寝たきり(自力で歩行・移動しない)患者に 6 を選ばない
+- 禁止: NPPV・IPPV・BiPAPの明記がないカルテで 10 を選ばない
+- 判断がつかない場合は、カルテの主病態に最も関連する1つを選ぶ
+
+# 出力形式
+次のJSONのみを出力する: {"preset_ids": [番号], "reason": "選択理由(1文)"}`;
 
 export default async function handler(req, res) {
   setCorsHeaders(res);
@@ -75,9 +112,10 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25_000);
   try {
+    const apiVersion = process.env.AZURE_API_VERSION || '2025-01-01-preview';
     const url =
       `${AZURE_ENDPOINT.replace(/\/$/, '')}/openai/deployments/${AZURE_DEPLOYMENT}` +
-      '/chat/completions?api-version=2024-06-01';
+      `/chat/completions?api-version=${apiVersion}`;
     const azureRes = await fetch(url, {
       method: 'POST',
       headers: {
@@ -108,13 +146,22 @@ export default async function handler(req, res) {
     } catch {
       return res.status(502).json({ error: 'AIの応答を解釈できませんでした' });
     }
-    if (typeof parsed?.summary !== 'string' || !parsed.summary.trim()) {
-      return res.status(502).json({ error: 'AIの応答に要約文が含まれていません' });
+
+    // 番号→定型文の組み立て(文面が一字一句そのままであることをコードで保証)
+    let ids = Array.isArray(parsed?.preset_ids) ? parsed.preset_ids : [];
+    ids = [...new Set(ids.map(Number))].filter((id) => PRESETS[id]);
+    // 二重ガード: NPPV/IPPV/BiPAPの明記がなければ #10(人工呼吸器)を除外
+    if (!/NPPV|IPPV|BiPAP/i.test(karte)) {
+      ids = ids.filter((id) => id !== 10);
+    }
+    ids = ids.slice(0, 2); // 最大2つ
+    if (ids.length === 0) {
+      return res.status(502).json({ error: 'AIがプリセットを選択できませんでした。もう一度実行してください' });
     }
 
     return res.status(200).json({
-      summary: parsed.summary,
-      preset: typeof parsed.preset === 'string' ? parsed.preset : 'unknown'
+      summary: ids.map((id) => PRESETS[id]).join('\n'),
+      preset: ids.join(',')
     });
   } catch (e) {
     if (e.name === 'AbortError') {
