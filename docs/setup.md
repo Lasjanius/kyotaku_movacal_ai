@@ -28,9 +28,9 @@ openssl rand -hex 32
 | `EXTENSION_TOKEN` | 1.1で生成したトークン | 拡張側config.jsと同じ値にする |
 | `ALLOWED_ORIGIN` | `chrome-extension://klnbkadiabgabkbhfpdagfmohgkcihkk` | 拡張IDは固定 |
 | `STUB_MODE` | `1` | **最初はスタブモードで動作確認する** |
-| `AZURE_ENDPOINT` | `https://<リソース名>.cognitiveservices.azure.com` | .env.local参照 |
+| `AZURE_ENDPOINT` | `https://movacal-kyotaku-ai.openai.azure.com`(Azure OpenAI `movacal-kyotaku-ai`、RG `movacal_kyotaku_ai`、東日本) | .env.local参照。AI Foundry形式 `https://<名前>.cognitiveservices.azure.com` でも可 |
 | `AZURE_API_KEY` | AzureのAPIキー | .env.local参照 |
-| `AZURE_DEPLOYMENT` | デプロイメント名(例: `gpt-4.1-mini-2`) | .env.local参照 |
+| `AZURE_DEPLOYMENT` | デプロイメント名(現在: `gpt-4.1-mini`) | .env.local参照 |
 | `AZURE_API_VERSION` | 例: `2025-01-01-preview` | 省略時もこの値がデフォルト |
 
 3. デプロイ後、発行されたURL(例: `https://xxxx.vercel.app`)を控える

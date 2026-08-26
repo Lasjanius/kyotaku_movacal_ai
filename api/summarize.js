@@ -34,6 +34,9 @@ const PRESETS = {
   10: '吸痰の取り扱いに注意してください',
   11: 'エアコンの温度に注意してください'
 };
+// AIが「該当なし」(空配列)を返したとき、または全候補がガードで除外されたときに入れる既定プリセット
+// (2026-08-26確定: 特記事項のないカルテでも空欄・エラーにせず #2 を記載する)
+const DEFAULT_PRESET_ID = 2;
 
 const SYSTEM_PROMPT = `あなたは在宅医療のカルテを読み、ケアマネジャー向け「居宅療養管理指導」の注意事項プリセットを選ぶ分類器です。
 
@@ -153,13 +156,14 @@ export default async function handler(req, res) {
       ids = ids.filter((id) => id !== 9);
     }
     ids = ids.slice(0, 2); // 最大2つ
-    if (ids.length === 0) {
-      return res.status(502).json({ error: 'AIがプリセットを選択できませんでした。もう一度実行してください' });
-    }
+    // 空なら既定プリセットにフォールバック(fallback: true で応答に明示。拡張側は無視してよい)
+    const fallback = ids.length === 0;
+    if (fallback) ids = [DEFAULT_PRESET_ID];
 
     return res.status(200).json({
       summary: ids.map((id) => PRESETS[id]).join('\n'),
-      preset: ids.join(',')
+      preset: ids.join(','),
+      ...(fallback ? { fallback: true } : {})
     });
   } catch (e) {
     if (e.name === 'AbortError') {
