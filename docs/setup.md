@@ -32,6 +32,10 @@ openssl rand -hex 32
 | `AZURE_API_KEY` | AzureのAPIキー | .env.local参照 |
 | `AZURE_DEPLOYMENT` | デプロイメント名(現在: `gpt-4.1-mini`) | .env.local参照 |
 | `AZURE_API_VERSION` | 例: `2025-01-01-preview` | 省略時もこの値がデフォルト |
+| `LLM_PROVIDER` | `azure` または `bedrock` | 省略時は `azure`。切り替えは §7 |
+| `AWS_ROLE_ARN` | kyotaku 用 IAM ロールの ARN | `bedrock` のとき必須。zaimaru の terraform の output で確認する。実値は文書に書かない |
+| `AWS_REGION` | `ap-northeast-1` | 省略時もこの値 |
+| `BEDROCK_MODEL_ID` | `jp.amazon.nova-2-lite-v1:0` | 省略時もこの値。国内(東京・大阪)だけで推論するプロファイル |
 
 3. デプロイ後、発行されたURL(例: `https://xxxx.vercel.app`)を控える
 4. 動作確認(トークンを入れて実行。`STUB_MODE=1`ならAzure未設定でも通る):
@@ -116,3 +120,19 @@ EXTENSION_TOKEN: '<1.1のトークン>',
 | 「中継APIに接続できませんでした」 | config.jsの`API_BASE_URL`が正しいか、Vercelがデプロイされているか |
 | Chrome起動時に「デベロッパーモードの拡張機能を無効にする」と出る | 開発者モード配布の仕様。「キャンセル」で閉じればよい |
 | 拡張が勝手に消えた | 拡張フォルダを移動/削除すると無効化される。フォルダを戻して再読み込み |
+
+## 7. AI の切り替え(Azure OpenAI ⇔ Amazon Bedrock)
+
+経緯と設計は [bedrock-migration-research.md](bedrock-migration-research.md) §7 を参照。拡張側の変更・再配布は不要。
+
+1. 前提: zaimaru の terraform で kyotaku 用の OIDC プロバイダと IAM ロールが作成済みであること。Vercel の OIDC は「Team」発行者モードで、production 環境からだけ引き受けられる
+2. 精度比較(切り替え前に必須): テスト患者のカルテを 1 件 1 ファイルで `eval/kartes/*.txt` に置き(`eval/` は gitignore 済み)、ユーザーが実行する:
+   ```bash
+   ! aws sso login --profile zaimaru
+   ! AWS_PROFILE=zaimaru-prod node --env-file=.env.local tools/eval-providers.mjs eval/kartes
+   ```
+   不一致の行は人が読んで判定する。禁止ルール(寝たきりで5、NPPV 等の明記なしで9)の違反がないこと
+3. Vercel の環境変数に `AWS_ROLE_ARN` を追加し、`LLM_PROVIDER=bedrock` に変更して再デプロイ
+4. テスト用患者で §4 のテストを再実施
+5. 戻すとき: `LLM_PROVIDER=azure` にして再デプロイ(Azure の環境変数は 2〜4 週間残す)
+6. 2〜4 週間問題がなければ、Azure の API キーを無効化 → 数日後に `AZURE_*` 環境変数とリソース `movacal-kyotaku-ai` を削除(リソース名を指定して単体で削除する)
