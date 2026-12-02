@@ -4,5 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1182.0",
+    "@vercel/functions": "^3.12.0"
   }
 }

@@ -19,7 +19,7 @@ Chrome拡張 (content script + service worker)
 Vercel 中継API (東京リージョン hnd1)
     │  環境変数のAPIキーを付与して転送
     ▼
-Azure OpenAI (スウェーデン中部リージョン / APPI上問題ないことを確認済み 2026-07-09)
+Azure OpenAI 東日本(2026-08-26〜) ※ Amazon Bedrock Nova 2 Lite(jp.、東京・大阪)へ移行準備中。bedrock-migration-research.md 参照
 ```
 
 - 患者への明示的同意は取得済み(APPI対応済み、運用側で担保)
@@ -127,7 +127,7 @@ ta.dispatchEvent(new Event('change', { bubbles: true }));
 
 - Vercel Functions、**リージョン: hnd1(東京)を明示指定**
 - エンドポイント: `POST /api/summarize`
-- 環境変数: `AZURE_ENDPOINT`, `AZURE_API_KEY`
+- 環境変数: `AZURE_ENDPOINT`, `AZURE_API_KEY`, `AZURE_DEPLOYMENT`(Azure)／`LLM_PROVIDER`, `AWS_ROLE_ARN`, `BEDROCK_MODEL_ID`(Bedrock。2026-12-02 追加、setup.md §7)
 - APIキーはVercelの環境変数にのみ存在
 
 ### 5.2 リクエスト/レスポンス
@@ -175,6 +175,7 @@ Error:    { "error": "メッセージ" } + 適切なHTTPステータス
 - 寝たきり患者に「転倒に注意してください」を選ばない(プロンプトで禁止)
 - 「人工呼吸器の取り扱いに注意してください」はNPPV/IPPV/BiPAPの明記時のみ
   - **二重ガード**: プロンプトで禁止 + サーバー側でもカルテ本文に該当文字列がなければコードで除外
+- 2026-12-02 追加: 水分制限・飲水制限の記載があれば #2 を選ばない(プロンプト＋コード)。#5(寝たきり)・#7・#8・#10 にもキーワードの二重ガードを追加。一覧は [presets.md](presets.md)「キーワードによる二重ガード」
 
 ## 7. 確定事項(2026-07-09 質疑で決定)
 
