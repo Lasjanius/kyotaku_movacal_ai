@@ -135,4 +135,5 @@ EXTENSION_TOKEN: '<1.1のトークン>',
 3. Vercel の環境変数に `AWS_ROLE_ARN` を追加し、`LLM_PROVIDER=bedrock` に変更して再デプロイ
 4. テスト用患者で §4 のテストを再実施
 5. 戻すとき: `LLM_PROVIDER=azure` にして再デプロイ(Azure の環境変数は 2〜4 週間残す)
-6. 2〜4 週間問題がなければ、Azure の API キーを無効化 → 数日後に `AZURE_*` 環境変数とリソース `movacal-kyotaku-ai` を削除(リソース名を指定して単体で削除する)
+   - 実施記録: 2026-12-02 に 1〜4 を実施し、本番を bedrock に切り替えた(本番 API へ架空カルテ 2 件で HTTP 200 を確認)。
+6. 2〜4 週間問題がなければ(目安: 2026-12-16〜12-30)、Azure の API キーを無効化 → 数日後に `AZURE_*` 環境変数とリソース `movacal-kyotaku-ai` を削除(リソース名を指定して単体で削除する)

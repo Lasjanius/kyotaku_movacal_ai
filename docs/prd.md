@@ -19,7 +19,7 @@ Chrome拡張 (content script + service worker)
 Vercel 中継API (東京リージョン hnd1)
     │  環境変数のAPIキーを付与して転送
     ▼
-Azure OpenAI 東日本(2026-08-26〜) ※ Amazon Bedrock Nova 2 Lite(jp.、東京・大阪)へ移行準備中。bedrock-migration-research.md 参照
+Amazon Bedrock Nova 2 Lite(jp.、東京・大阪。2026-12-02〜本番) ※ Azure OpenAI 東日本は切り戻し用に 2〜4 週間残す。bedrock-migration-research.md 参照
 ```
 
 - 患者への明示的同意は取得済み(APPI対応済み、運用側で担保)
@@ -153,7 +153,8 @@ Error:    { "error": "メッセージ" } + 適切なHTTPステータス
 
 ### 6.1 モデル
 
-- Azure OpenAI `movacal-kyotaku-ai`(RG `movacal_kyotaku_ai`、**東日本リージョン**)
+- **本番(2026-12-02〜)**: Amazon Bedrock `jp.amazon.nova-2-lite-v1:0`(東京・大阪)。zaimaru 本番 AWS アカウントの kyotaku 専用 IAM ロールを Vercel OIDC で引き受ける(`LLM_PROVIDER=bedrock`)
+- 切り戻し用(停止予定): Azure OpenAI `movacal-kyotaku-ai`(RG `movacal_kyotaku_ai`、**東日本リージョン**)
 - デプロイメント: `gpt-4.1-mini`(gpt-4.1-mini 2025-04-14, GlobalStandard)
 - 経緯: 初期構築時(2026-07-09)はスウェーデン中部の `hyos-mfrzvno2-swedencentral`(デプロイ `gpt-4.1-mini-2`)を使用していたが、2026-08-25に別プロジェクトのリソース整理で削除・purgeされたため、2026-08-26に東日本リソースへ移行
 
