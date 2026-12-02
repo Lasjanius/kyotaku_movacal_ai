@@ -4,7 +4,7 @@
 `Ctrl+Shift+Y` を押すと、カルテ本文からAIが要約文を生成して自動記載するChrome拡張。
 
 ```
-Chrome拡張 (extension/) → Vercel中継API (api/summarize.js, 東京hnd1) → Azure OpenAI (東日本) または Amazon Bedrock Nova 2 Lite (jp.、東京・大阪)
+Chrome拡張 (extension/) → Vercel中継API (api/summarize.js, 東京hnd1) → Amazon Bedrock Nova 2 Lite (jp.、東京・大阪。本番) / Azure OpenAI (東日本。切り戻し用)
                                                                   ※ LLM_PROVIDER で切替
 ```
 
